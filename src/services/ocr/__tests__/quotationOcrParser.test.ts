@@ -38,6 +38,32 @@ describe('parseQuotationText', () => {
     expect(kit?.unitPrice).toBe(500);
   });
 
+  it('extracts a plain "Total:" line when there is no Grand Total / Sub Total breakdown', () => {
+    const simpleQuotationText = `
+Vaibhavi Printers
+Quotation No: QTN-0099
+Quotation Date: 02-11-2026
+
+Diwali Greeting Card Printing   800   pcs   5.90   4720.00
+
+Total: Rs. 4720.00
+`;
+    const result = parseQuotationText(simpleQuotationText);
+
+    expect(result.grandTotal).toBe(4720);
+    expect(result.subtotal).toBeUndefined();
+  });
+
+  it('does not mistake a "Sub Total:" line for the plain-Total fallback', () => {
+    const textWithOnlySubTotal = `
+Sub Total: INR 8000.00
+`;
+    const result = parseQuotationText(textWithOnlySubTotal);
+
+    expect(result.subtotal).toBe(8000);
+    expect(result.grandTotal).toBeUndefined();
+  });
+
   it('returns all-undefined fields and an empty items array for unrecognizable text', () => {
     const result = parseQuotationText('this is not a quotation at all, just noise');
 

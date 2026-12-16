@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { MulterError } from 'multer';
 import mongoose from 'mongoose';
 
 import { isProduction } from '@/config/env';
@@ -10,6 +11,17 @@ interface MongoServerErrorLike extends Error {
   keyValue?: Record<string, unknown>;
 }
 
+// Multer's own fileFilter errors already go through as plain ApiError (see
+// upload.middleware.ts), but size/count/field violations are raised by multer itself as a
+// MulterError — unhandled, these fell through to a generic 500 "Internal server error" instead
+// of a clear 400, e.g. a vendor document photo/PDF picked via the "File" option (no client-side
+// compression, unlike the Camera option) that happens to exceed the 10MB limit.
+const MULTER_ERROR_MESSAGES: Partial<Record<MulterError['code'], string>> = {
+  LIMIT_FILE_SIZE: 'This file is too large — the maximum size is 10MB.',
+  LIMIT_FILE_COUNT: 'Too many files were uploaded.',
+  LIMIT_UNEXPECTED_FILE: 'An unexpected file field was uploaded.',
+};
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(error: Error, req: Request, res: Response, _next: NextFunction): void {
   let statusCode = 500;
@@ -20,6 +32,9 @@ export function errorHandler(error: Error, req: Request, res: Response, _next: N
     statusCode = error.statusCode;
     message = error.message;
     fieldErrors = error.fieldErrors;
+  } else if (error instanceof MulterError) {
+    statusCode = 400;
+    message = MULTER_ERROR_MESSAGES[error.code] ?? error.message;
   } else if (error instanceof mongoose.Error.ValidationError) {
     statusCode = 400;
     message = 'Validation failed';

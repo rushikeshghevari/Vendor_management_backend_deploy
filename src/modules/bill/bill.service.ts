@@ -272,7 +272,10 @@ async function runAiPipelineForBill(bill: IBill, actor: Actor): Promise<void> {
     // tolerance for GST paisa rounding) — a PO's grandTotal can legitimately drift from it
     // (items are re-entered at PO-generation time), so this check is independent of (and
     // stricter than) the PO-vs-Bill rule engine comparison that produced aiResult above.
-    const quotationAmountMismatch = !!quotation && Math.abs(quotation.amount - bill.invoiceAmount) > 1;
+    // Both sides here are pre-tax: `quotation.amount` never includes GST, so comparing it
+    // against `bill.invoiceAmount` (which does) flagged a false mismatch on every bill with a
+    // non-zero GST rate — `bill.taxableAmount` is the correct, same-basis figure to use.
+    const quotationAmountMismatch = !!quotation && Math.abs(quotation.amount - bill.taxableAmount) > 1;
     const aiFlaggedMismatch = aiResult.recommendation === AI_RECOMMENDATION.REJECT || aiResult.risk === AI_RISK.HIGH;
     const isBlocked = aiFlaggedMismatch || quotationAmountMismatch;
 

@@ -145,6 +145,11 @@ export function parseQuotationText(rawText: string): IQuotationOcrStructuredData
     /grand[\s_]*total[:\s]+(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{2})?)/i,
     /total[\s_]*amount[:\s]+(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{2})?)/i,
     /net[\s_]*payable[:\s]+(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{2})?)/i,
+    // Plain "Total: X" with nothing else on the line before it — very common on simpler
+    // quotations that skip a Sub Total/GST breakdown entirely. Anchored to the start of the
+    // line (after trimming) so this never matches a "Sub Total: X" line, which is already
+    // handled by `subtotal` above.
+    /^\s*total[:\s]+(?:INR|Rs\.?|₹)?\s*([\d,]+(?:\.\d{2})?)/im,
   ]);
 
   const currency = extractCurrency(text);
