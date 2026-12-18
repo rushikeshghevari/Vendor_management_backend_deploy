@@ -85,7 +85,15 @@ export const createRequirementQuotationSchema = z
 // so allowing a client to repoint an existing quotation at an arbitrary vendor id would bypass
 // those checks entirely. Reassigning the vendor means creating a new quotation, not editing one
 // (mirrors the same omission on Bill — see bill.validation.ts's updateBillSchema).
-export const updateQuotationSchema = baseQuotationSchema.omit({ vendor: true }).partial();
+//
+// `temporaryVendor` is added back on top (it isn't part of `baseQuotationSchema` at all, since
+// that schema is shared with the real-`vendor` create flow) so a requirement-linked quotation's
+// vendor name/contact/phone can be corrected from Draft without recreating the whole record.
+// Sent whole-object, never dot-notation, so Mongoose replaces the subdocument atomically.
+export const updateQuotationSchema = baseQuotationSchema
+  .omit({ vendor: true })
+  .partial()
+  .extend({ temporaryVendor: temporaryVendorSchema.optional() });
 
 export const decisionSchema = z
   .object({
